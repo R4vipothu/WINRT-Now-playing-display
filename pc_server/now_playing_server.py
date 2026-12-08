@@ -33,9 +33,9 @@ setup_received = asyncio.Event()
 
 # Cached master volume used by the joystick's relative VolumeUp/VolumeDown
 # commands. The media-update loop refreshes this from Windows periodically.
-cached_volume = 50
-last_volume_command_at = 0.0
-VOLUME_COMMAND_HOLD_SECONDS = 2.0
+# cached_volume = 50
+# last_volume_command_at = 0.0
+# VOLUME_COMMAND_HOLD_SECONDS = 2.0
 
 DISPLAYTYPE = -1 # 1 is standard, 2 is album disk
 
@@ -100,22 +100,22 @@ CHARACTER_REPLACEMENTS = {
 } # the font used with LVGL will not print certain characters
 
 # pycaw functions set up for async
-def _set_volume(level):
-    """Set the Windows master and active-session volume to 0.0–1.0."""
-    from pycaw.pycaw import AudioUtilities
-    # Update both the Windows master endpoint and the active session mixer
-    # entries. Windows can display either one depending on the mixer view.
-    devices = AudioUtilities.GetSpeakers()
-    devices.EndpointVolume.SetMasterVolumeLevelScalar(level, None)
-    for session in AudioUtilities.GetAllSessions():
-        if session.SimpleAudioVolume is not None:
-            session.SimpleAudioVolume.SetMasterVolume(level, None)
-
-def _set_mute(mute):
-    """Set or clear mute on every active audio session."""
-    from pycaw.pycaw import AudioUtilities
-    for s in AudioUtilities.GetAllSessions():
-        s.SimpleAudioVolume.SetMute(1 if mute else 0, None)
+# def _set_volume(level):
+#     """Set the Windows master and active-session volume to 0.0–1.0."""
+#     from pycaw.pycaw import AudioUtilities
+#     # Update both the Windows master endpoint and the active session mixer
+#     # entries. Windows can display either one depending on the mixer view.
+#     devices = AudioUtilities.GetSpeakers()
+#     devices.EndpointVolume.SetMasterVolumeLevelScalar(level, None)
+#     for session in AudioUtilities.GetAllSessions():
+#         if session.SimpleAudioVolume is not None:
+#             session.SimpleAudioVolume.SetMasterVolume(level, None)
+#
+# def _set_mute(mute):
+#     """Set or clear mute on every active audio session."""
+#     from pycaw.pycaw import AudioUtilities
+#     for s in AudioUtilities.GetAllSessions():
+#         s.SimpleAudioVolume.SetMute(1 if mute else 0, None)
 
 def _get_volume():
     """Return the Windows master volume as an integer percentage."""
@@ -127,15 +127,15 @@ def _get_volume():
     return round(volume.GetMasterVolumeLevelScalar() * 100)
 
 # pycaw functions converted to async
-async def mute(isMuted):
-    """Toggle mute asynchronously with COM-safe audio-thread access."""
-    loop = asyncio.get_running_loop()
-    await loop.run_in_executor(audio_pool, _set_mute, not isMuted)
-
-async def setVolume(level):
-    """Set absolute volume asynchronously from a 0.0–1.0 level."""
-    loop = asyncio.get_running_loop()
-    await loop.run_in_executor(audio_pool, _set_volume, level)
+# async def mute(isMuted):
+#     """Toggle mute asynchronously with COM-safe audio-thread access."""
+#     loop = asyncio.get_running_loop()
+#     await loop.run_in_executor(audio_pool, _set_mute, not isMuted)
+#
+# async def setVolume(level):
+#     """Set absolute volume asynchronously from a 0.0–1.0 level."""
+#     loop = asyncio.get_running_loop()
+#     await loop.run_in_executor(audio_pool, _set_volume, level)
 
 async def getVolume():
     """Get the current Windows master volume asynchronously."""
@@ -143,13 +143,13 @@ async def getVolume():
     return await loop.run_in_executor(audio_pool, _get_volume)
 
 
-async def changeVolume(delta):
-    """Apply a small relative volume change without an ESP32 feedback loop."""
-    global cached_volume, last_volume_command_at
-    cached_volume = max(0, min(100, cached_volume + delta))
-    await setVolume(cached_volume / 100.0)
-    last_volume_command_at = time.monotonic()
-    print("Volume ->", cached_volume)
+# async def changeVolume(delta):
+#     """Apply a small relative volume change without an ESP32 feedback loop."""
+#     global cached_volume, last_volume_command_at
+#     cached_volume = max(0, min(100, cached_volume + delta))
+#     await setVolume(cached_volume / 100.0)
+#     last_volume_command_at = time.monotonic()
+#     print("Volume ->", cached_volume)
 
 # Playback control: WinRT SMTC sessions are read-only (you can watch them,
 # not command them), so playback gestures are sent as virtual media keys via
@@ -389,19 +389,21 @@ async def handle_client(websocket):
                         # can't kill the client task (only JSONDecodeError is
                         # caught by the outer try)
                         try:
-                            if data["action"] == "Volume":
-                                # knob reports 0-100, pycaw wants 0.0-1.0
-                                global cached_volume, last_volume_command_at
-                                level = max(0.0, min(1.0, float(data.get("value", 0)) / 100.0))
-                                await setVolume(level)
-                                cached_volume = round(level * 100)
-                                last_volume_command_at = time.monotonic()
-                                print("Volume ->", round(level * 100))
-                            elif data["action"] == "VolumeUp":
-                                await changeVolume(10)
-                            elif data["action"] == "VolumeDown":
-                                await changeVolume(-10)
-                            elif data["action"] == "PlayPause":
+                            # Volume modifiers disabled:
+                            # if data["action"] == "Volume":
+                            #     # knob reports 0-100, pycaw wants 0.0-1.0
+                            #     global cached_volume, last_volume_command_at
+                            #     level = max(0.0, min(1.0, float(data.get("value", 0)) / 100.0))
+                            #     await setVolume(level)
+                            #     cached_volume = round(level * 100)
+                            #     last_volume_command_at = time.monotonic()
+                            #     print("Volume ->", round(level * 100))
+                            # elif data["action"] == "VolumeUp":
+                            #     await changeVolume(10)
+                            # elif data["action"] == "VolumeDown":
+                            #     await changeVolume(-10)
+                            # elif data["action"] == "PlayPause":
+                            if data["action"] == "PlayPause":
                                 await playPause(mediaController)
                                 print("PlayPause")
                             elif data["action"] == "Next":
@@ -447,7 +449,7 @@ async def handle_client(websocket):
 
 async def update_media(mediaController, session, websocket):
     """Publish current track, volume, playback, shuffle, and artwork state."""
-    global cached_volume, last_volume_command_at
+    # global cached_volume, last_volume_command_at
     if session is not None: # first intialization
         # initial setup
         mediaProperties = await session.try_get_media_properties_async()
@@ -492,8 +494,8 @@ async def update_media(mediaController, session, websocket):
                 currentVol = await getVolume()
                 # Do not let a stale polling read undo a joystick command
                 # while the Windows endpoint is still settling.
-                if time.monotonic() - last_volume_command_at >= VOLUME_COMMAND_HOLD_SECONDS:
-                    cached_volume = currentVol
+                # if time.monotonic() - last_volume_command_at >= VOLUME_COMMAND_HOLD_SECONDS:
+                #     cached_volume = currentVol
                 position = timeLineProperties.position  # get current spot in the song
                 offset = getPositionOffset(
                     timeLineProperties)  # compensate for delayed windows update -> compare last update to current time

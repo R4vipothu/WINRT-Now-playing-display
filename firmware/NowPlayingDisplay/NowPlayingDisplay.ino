@@ -90,8 +90,8 @@
 #define JOY_SW_PIN 27         // joystick click → GPIO27, input with INPUT_PULLUP
 #define JOY_ACTION_OFFSET 900 // clear displacement from calibrated center
 #define JOY_RETURN_OFFSET 450 // hysteresis band for returning to neutral
-#define JOY_REPEAT_MS 160     // volume repeat delay while held away from center
-#define JOY_DIRECTION_MS 220  // minimum hold before an edge direction is accepted
+// #define JOY_REPEAT_MS 160     // volume repeat delay while held away from center
+// #define JOY_DIRECTION_MS 220  // minimum hold before an edge direction is accepted
 #define JOY_CLICK_DEBOUNCE_MS 20
 #define JOY_CLICK_LONG_MS 2000
 
@@ -327,9 +327,9 @@ static int joyNeutralX = 2048;
 static int joyNeutralY = 2048;
 static bool joyCalibrated = false;
 static char activeAxis = 0;
-static unsigned long axisStartAt = 0;
-static unsigned long nextVolumeRepeatAt = 0;
-static bool axisActionFired = false;
+// static unsigned long axisStartAt = 0;
+// static unsigned long nextVolumeRepeatAt = 0;
+// static bool axisActionFired = false;
 static unsigned long lastJoyDebugAt = 0;
 
 static bool btnLastRaw = false;
@@ -342,15 +342,15 @@ static int lastDisplayedVolume = -1; // -1 until the first reading is adopted si
 static unsigned long feedbackHideAt = 0;
 static bool feedbackActive = false;
 
-static void sendVolumeStep(bool increase) {
-  JsonDocument doc;
-  doc["action"] = increase ? "VolumeUp" : "VolumeDown";
-
-  char msg[32];
-  serializeJson(doc, msg, sizeof(msg));
-  webSocket.sendTXT(msg);
-  Serial.printf("JOYSTICK SEND %s\n", msg);
-}
+// static void sendVolumeStep(bool increase) {
+//   JsonDocument doc;
+//   doc["action"] = increase ? "VolumeUp" : "VolumeDown";
+//
+//   char msg[32];
+//   serializeJson(doc, msg, sizeof(msg));
+//   webSocket.sendTXT(msg);
+//   Serial.printf("JOYSTICK SEND %s\n", msg);
+// }
 
 // Map a 0-100 volume level onto the LVGL speaker symbols.
 static const char *volumeSymbol(int pct) {
@@ -446,35 +446,36 @@ static void serviceJoystick() {
       direction = 'L';
     } else if (x >= joyNeutralX + JOY_ACTION_OFFSET) {
       direction = 'R';
-    } else if (y <= joyNeutralY - JOY_ACTION_OFFSET) {
-      direction = 'U';
-    } else if (y >= joyNeutralY + JOY_ACTION_OFFSET) {
-      direction = 'D';
     }
+    // else if (y <= joyNeutralY - JOY_ACTION_OFFSET) {
+    //   direction = 'U';
+    // } else if (y >= joyNeutralY + JOY_ACTION_OFFSET) {
+    //   direction = 'D';
+    // }
   }
 
   if (direction != activeAxis) {
     activeAxis = direction;
-    axisActionFired = false;
-    axisStartAt = now;
-    nextVolumeRepeatAt = now;
+    // axisActionFired = false;
+    // axisStartAt = now;
+    // nextVolumeRepeatAt = now;
 
     if (direction == 'R' || direction == 'L') {
-      axisActionFired = true;
+      // axisActionFired = true;
       sendAction(direction == 'R' ? "Next" : "Previous");
     }
   }
 
-  if (activeAxis == 'U' || activeAxis == 'D') {
-    if (now - axisStartAt >= JOY_DIRECTION_MS && !axisActionFired) {
-      axisActionFired = true;
-      nextVolumeRepeatAt = now;
-    }
-    if (axisActionFired && now >= nextVolumeRepeatAt) {
-      sendVolumeStep(activeAxis == 'U');
-      nextVolumeRepeatAt = now + JOY_REPEAT_MS;
-    }
-  }
+  // if (activeAxis == 'U' || activeAxis == 'D') {
+    // if (now - axisStartAt >= JOY_DIRECTION_MS && !axisActionFired) {
+      // axisActionFired = true;
+      // nextVolumeRepeatAt = now;
+    // }
+    // if (axisActionFired && now >= nextVolumeRepeatAt) {
+      // sendVolumeStep(activeAxis == 'U');
+      // nextVolumeRepeatAt = now + JOY_REPEAT_MS;
+    // }
+  // }
 
   // ---- joystick click: 50 ms debounce; short = PlayPause, 2 s hold = Shuffle ----
   bool raw = digitalRead(JOY_SW_PIN) == LOW;
